@@ -15,6 +15,7 @@
 
 import { crumb, errorName } from "./debug-recorder.js";
 
+const MODULE_ID = "dxcufgbs-token-context-menu";
 const LIVELY_ID = "dxcufgbs-lively-tokens";
 const TRAILS_ID = "dxcufgbs-dice-trails";
 const FOLLOWER_ID = "dxcufgbs-token-follower";
@@ -31,7 +32,7 @@ const REPLACES = {
  * @param {Token} token
  * @param {object} [opts]
  * @param {TokenDocument[]} [opts.selected]  the user's selected tokens (default: the current selection)
- * @param {boolean} [opts.guest]             the user does not own the token: only Follow and Ride
+ * @param {boolean} [opts.guest]             the user does not own the token: only Follow, Ride and other modules' entries
  * @returns {{entries: object[], replaces: string[]}}
  */
 export function integrationEntries(token, { selected, guest = false } = {}) {
@@ -50,15 +51,36 @@ export function integrationEntries(token, { selected, guest = false } = {}) {
   const ride = attempt(() => rideEntry(token, selected), null, "ride");
   if (ride) { entries.push(ride); replaces.push(REPLACES.ride); }
 
+  entries.push(...moduleEntries(token, { selected, guest }));
   return { entries, replaces };
 }
 
-/** Whether a player who does not own the token still gets a menu for it (to follow or ride it). */
+/**
+ * Entries any module adds through the hook `dxcufgbs-token-context-menu.entries`:
+ *   Hooks.on("dxcufgbs-token-context-menu.entries", (token, entries, { guest, selected }) => {
+ *     entries.push({ label: "Pick up", icon: "fa-solid fa-hand", run: () => ... });
+ *   });
+ * token: the right-clicked Token; guest: the user does not own it (a player's own menu on someone else's token);
+ * selected: the TokenDocuments the user had selected before right-clicking. An entry needs a label and a run function;
+ * icon is a Font Awesome class (default: a hand). A failing hook or run never breaks the menu.
+ */
+function moduleEntries(token, { selected, guest = false } = {}) {
+  const list = [];
+  attempt(() => Hooks.callAll(`${MODULE_ID}.entries`, token, list, { guest, selected: selected ?? (canvas.tokens?.controlled ?? []).map(t => t.document) }), null, "module");
+  return list.filter(e => e && e.label && typeof e.run === "function").map(e => ({
+    label: String(e.label),
+    icon: () => faIcon(e.icon || "fa-solid fa-hand"),
+    run: () => call(() => e.run(), "module", "run")
+  }));
+}
+
+/** Whether a player who does not own the token still gets a menu for it (to follow or ride it, or another module's entry). */
 export function hasGuestEntries(token) {
   if (!token?.document || token.document.isOwner) return false;
   if (!ownTokens(token.document).length) return false;
   return attempt(() => !!(followApi() && canFollow(token.document)), false, "follow")
-    || attempt(() => !!(rideApi() && isRideable(token.document)), false, "ride");
+    || attempt(() => !!(rideApi() && isRideable(token.document)), false, "ride")
+    || moduleEntries(token, { guest: true }).length > 0;
 }
 
 /**

@@ -245,7 +245,7 @@ function tokenAt(clientX, clientY) {
 
 /**
  * Lives in Foundry's #hud layer, placed over the token like the Token HUD, so it pans and
- * zooms with the canvas. It shows only the Follow / Ride entries.
+ * zooms with the canvas. It shows only the Follow / Ride entries and other modules' (the entries hook).
  */
 function openGuestMenu(token) {
   closeGuestMenu("reopen");
