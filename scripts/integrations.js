@@ -67,20 +67,22 @@ export function integrationEntries(token, { selected, guest = false } = {}) {
 function moduleEntries(token, { selected, guest = false } = {}) {
   const list = [];
   attempt(() => Hooks.callAll(`${MODULE_ID}.entries`, token, list, { guest, selected: selected ?? (canvas.tokens?.controlled ?? []).map(t => t.document) }), null, "module");
-  return list.filter(e => e && e.label && typeof e.run === "function").map(e => ({
-    label: String(e.label),
-    icon: () => faIcon(e.icon || "fa-solid fa-hand"),
-    run: () => call(() => e.run(), "module", "run")
-  }));
+  // Each entry on its own: one that throws (a getter) is left out, the others stay.
+  return list.map(e => attempt(() => {
+    if (!e || !e.label || typeof e.run !== "function") return null;
+    const label = String(e.label), cls = e.icon || "fa-solid fa-hand";
+    return { label, icon: () => faIcon(cls), run: () => call(() => e.run(), "module", "run") };
+  }, null, "module")).filter(Boolean);
 }
 
 /** Whether a player who does not own the token still gets a menu for it (to follow or ride it, or another module's entry). */
 export function hasGuestEntries(token) {
   if (!token?.document || token.document.isOwner) return false;
+  // Follow and Ride need a token of the player's own to act; another module's entry decides that itself.
+  if (moduleEntries(token, { guest: true }).length > 0) return true;
   if (!ownTokens(token.document).length) return false;
   return attempt(() => !!(followApi() && canFollow(token.document)), false, "follow")
-    || attempt(() => !!(rideApi() && isRideable(token.document)), false, "ride")
-    || moduleEntries(token, { guest: true }).length > 0;
+    || attempt(() => !!(rideApi() && isRideable(token.document)), false, "ride");
 }
 
 /**
