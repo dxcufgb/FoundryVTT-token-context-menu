@@ -221,7 +221,7 @@ document.addEventListener("pointerup", ev => {
   if (game.user.isGM || !game.settings.get(MODULE_ID, "enabled") || !canvas.tokens?.active) return;
   const token = tokenAt(ev.clientX, ev.clientY);
   if (!token || token.document.isOwner) return;
-  if (!hasGuestEntries(token)) return crumb("guest.skip", { reason: "noEntries" });
+  if (!hasGuestEntries(token, rightDown.docs)) return crumb("guest.skip", { reason: "noEntries" });
   openGuestMenu(token);
 }, true);
 

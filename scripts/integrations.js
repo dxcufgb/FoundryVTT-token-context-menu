@@ -75,11 +75,14 @@ function moduleEntries(token, { selected, guest = false } = {}) {
   }, null, "module")).filter(Boolean);
 }
 
-/** Whether a player who does not own the token still gets a menu for it (to follow or ride it, or another module's entry). */
-export function hasGuestEntries(token) {
+/**
+ * Whether a player who does not own the token still gets a menu for it (to follow or ride it, or another module's entry).
+ * @param {TokenDocument[]} [selected]  the selection from before the right-click: the same one the menu is built with
+ */
+export function hasGuestEntries(token, selected) {
   if (!token?.document || token.document.isOwner) return false;
   // Follow and Ride need a token of the player's own to act; another module's entry decides that itself.
-  if (moduleEntries(token, { guest: true }).length > 0) return true;
+  if (moduleEntries(token, { selected, guest: true }).length > 0) return true;
   if (!ownTokens(token.document).length) return false;
   return attempt(() => !!(followApi() && canFollow(token.document)), false, "follow")
     || attempt(() => !!(rideApi() && isRideable(token.document)), false, "ride");
