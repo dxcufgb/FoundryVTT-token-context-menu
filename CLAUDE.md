@@ -5,8 +5,8 @@ loose icons of the Token HUD with a context menu that shows every icon with its 
 npm dependencies.
 
 ## Layout
-- `scripts/main.js` – settings, the menu built from the rendered Token HUD's buttons and palettes (sub-menus), and the players' own menu on tokens they don't own (Follow / Ride only).
-- `scripts/integrations.js` – optional entries for Dxcufgb's lively tokens, Dxcufgb's damage dice trails, Dxcufgb's token follower and Rideable.
+- `scripts/main.js` – settings, the menu built from the rendered Token HUD's buttons and palettes (sub-menus), and the players' own menu on tokens they don't own (Follow / Ride and other modules' entries only).
+- `scripts/integrations.js` – optional entries for Dxcufgb's lively tokens, Dxcufgb's damage dice trails, Dxcufgb's token follower and Rideable, and any module's through the hook `dxcufgbs-token-context-menu.entries` (`moduleEntries`: `(token, entries, {guest, selected})`, push `{label, icon, run}`; also opens the players' menu on a token they don't own).
 - `scripts/distance.js` – distance on hover.
 - `scripts/debug-recorder.js` – optional integration with Dxcufgb's Debug Recorder (`dxcufgbs-debug-recorder`): `registerDebugRecorder(MODULE_ID, snapshot)` (called at `init`, so the recorder's ready hook and the `ready` fallback can retry; connects on the recorder's `dxcufgbs-debug-recorder.ready` hook or its `api` already being there, registers once) for the snapshot (`debugSnapshot` in `main.js`), `crumb(key, data)` for breadcrumbs (no-op unless recording, never throws), `errorName(err)` for an error's type (never its message) and `codeId()` for recording HUD action ids (palette sub-menu keys are recorded only as `palette`); does nothing when the recorder is not installed.
 - `.github/workflows/ci.yml` / `release.yml` – thin callers of `dxcufgb/foundry-module-ci` (checks, packaging, release); identical in every module, do not edit here.
