@@ -51,7 +51,11 @@ export function integrationEntries(token, { selected, guest = false } = {}) {
   const ride = attempt(() => rideEntry(token, selected), null, "ride");
   if (ride) { entries.push(ride); replaces.push(REPLACES.ride); }
 
-  entries.push(...moduleEntries(token, { selected, guest }));
+  // The players' menu reuses the entries its admission check got for this right-click (same token and
+  // selection), so the hook runs once per right-click and a Hooks.once provider still shows.
+  const admitted = guest && guestAdmitted?.tokenId === token.document.id && guestAdmitted.selected === selected
+    ? guestAdmitted.entries : null;
+  entries.push(...(admitted ?? moduleEntries(token, { selected, guest })));
   return { entries, replaces };
 }
 
@@ -70,19 +74,25 @@ function moduleEntries(token, { selected, guest = false } = {}) {
   // Each entry on its own: one that throws (a getter) is left out, the others stay.
   return list.map(e => attempt(() => {
     if (!e || !e.label || typeof e.run !== "function") return null;
-    const label = String(e.label), cls = e.icon || "fa-solid fa-hand";
+    const label = String(e.label), cls = String(e.icon || "fa-solid fa-hand");
     return { label, icon: () => faIcon(cls), run: () => call(() => e.run(), "module", "run") };
   }, null, "module")).filter(Boolean);
 }
+
+/** Other modules' entries from the last players'-menu admission check, kept for building that menu. */
+let guestAdmitted = null;
 
 /**
  * Whether a player who does not own the token still gets a menu for it (to follow or ride it, or another module's entry).
  * @param {TokenDocument[]} [selected]  the selection from before the right-click: the same one the menu is built with
  */
 export function hasGuestEntries(token, selected) {
+  guestAdmitted = null;
   if (!token?.document || token.document.isOwner) return false;
   // Follow and Ride need a token of the player's own to act; another module's entry decides that itself.
-  if (moduleEntries(token, { selected, guest: true }).length > 0) return true;
+  const entries = moduleEntries(token, { selected, guest: true });
+  guestAdmitted = { tokenId: token.document.id, selected, entries };
+  if (entries.length > 0) return true;
   if (!ownTokens(token.document).length) return false;
   return attempt(() => !!(followApi() && canFollow(token.document)), false, "follow")
     || attempt(() => !!(rideApi() && isRideable(token.document)), false, "ride");
